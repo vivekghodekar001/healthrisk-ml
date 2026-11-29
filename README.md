@@ -1,8 +1,16 @@
-# healthrisk-ml
+<p align="center"><img src="assets/banner.png" alt="healthrisk-ml banner" width="100%"></p>
 
-**Calibrated risk prediction with fairness slices — a methods demo on fully synthetic data (not medical advice).**
+<h1 align="center">healthrisk-ml</h1>
+<p align="center"><b>Calibrated risk prediction with fairness slices — a methods demo on fully synthetic data (not medical advice).</b></p>
 
-> ⚠️ All data in this project is synthetic and generated in code. Nothing here is a medical model, and it must not be used for health decisions.
+<p align="center">
+  <a href="https://github.com/vivekghodekar001/healthrisk-ml/actions/workflows/ci.yml"><img src="https://github.com/vivekghodekar001/healthrisk-ml/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.11-blue" alt="Python 3.11">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+  <a href="https://healthrisk-ml.vercel.app"><img src="https://img.shields.io/badge/demo-live-brightgreen" alt="Live demo"></a>
+</p>
+
+<p align="center">🚀 <b>Live demo:</b> <a href="https://healthrisk-ml.vercel.app">https://healthrisk-ml.vercel.app</a></p>
 
 ## Features
 - Synthetic health-style dataset (age, BMI, systolic BP, glucose) with a known generating process
@@ -19,7 +27,7 @@ test split ─► ROC-AUC / Brier / calibration curve / group slices (TPR, FPR)
 
 ## Quickstart
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/vivekghodekar001/healthrisk-ml.git
 cd healthrisk-ml
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt pytest
@@ -58,3 +66,7 @@ Calibration curve (mean predicted → fraction positive): 0.095→0.091, 0.281�
 
 ## Tech stack
 Python, NumPy, scikit-learn, pytest. MIT license.
+
+---
+
+<p align="right"><sub>Demo project · synthetic/bundled data · metrics measured from local runs</sub></p>
