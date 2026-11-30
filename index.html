@@ -1,91 +1,99 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>healthrisk-ml — calibrated risk dashboard</title><meta name="description" content="healthrisk-ml — calibrated risk dashboard">
-<style>:root{--ink:#12312A;--line:#CDE8DD;--input:#FFFFFF;--chip:#EAF7F1;--track:#DDF0E7;--focus:#15803D;--accent:#15803D;--muted:#5F7A70}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.55}
-a{color:inherit}button{cursor:pointer;font:inherit}
-:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-input,textarea,select{font:inherit;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--ink)}
-textarea{min-height:90px}label{display:block;font-weight:600;margin:12px 0 6px;font-size:.92rem}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;border:1px solid transparent;font-weight:700;min-height:44px;transition:transform .15s,box-shadow .15s}
-.btn:hover{transform:translateY(-1px)} .btn:active{transform:none}
-.chip{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:600;min-height:38px}
-.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
-table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
-.meter{height:12px;border-radius:999px;background:var(--track);overflow:hidden;margin:8px 0}
-.meter>div{height:100%;border-radius:999px;transition:width .4s}
-.warn{position:fixed;right:10px;bottom:8px;font-size:.68rem;opacity:.75;z-index:5}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-body{background:linear-gradient(180deg,#F0FDF4,#FFFFFF);color:var(--ink)}
-.wrap{max-width:1180px;margin:auto;padding:24px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:920px){.grid{grid-template-columns:1fr}}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 14px 32px rgba(21,128,61,.08)}
-.notice{background:#FEF9C3;border:1px solid #FDE68A;border-radius:14px;padding:12px 16px;margin:14px 0}
-.btn-primary{background:#15803D;color:#fff}.btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
-.bar{height:10px;background:#DDF0E7;border-radius:999px;overflow:hidden}.bar>div{height:100%;background:#15803D}
-canvas{width:100%;height:auto;background:#F8FCFA;border:1px solid var(--line);border-radius:14px}
-.muted{color:var(--muted)} .big{font-size:2rem;font-weight:900}
-</style></head>
-<body><div class="wrap"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px"><strong>healthrisk-ml</strong><a href="https://github.com/vivekghodekar001/healthrisk-ml">GitHub</a></div>
-<h1>Calibrated probabilities, checked by group.</h1>
-<div class="notice"><strong>Educational benchmark only — not medical advice.</strong> Trained on the real UCI Heart Disease (Cleveland) dataset (297 complete patient records). Never use this for diagnosis or treatment decisions.</div>
-<p class="muted">Held-out ROC-AUC <strong>0.8983</strong> · Brier <strong>0.1289</strong> · Accuracy <strong>0.8444</strong> on 90 test patients.</p>
-<div class="grid"><div class="card"><h2 style="margin-top:0">Patient profile (dataset features)</h2><div id="form"></div>
-<div id="pOut" aria-live="polite" style="margin-top:12px"></div>
-<h3>Feature contributions</h3><div id="contrib"></div></div>
-<div class="card"><h2 style="margin-top:0">Threshold explorer (real test predictions)</h2>
-<label for="thr">Threshold: <span id="thrV">0.50</span></label>
-<input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.5">
-<div id="metrics" aria-live="polite"></div>
-<h3>Calibration</h3><canvas id="cal" width="520" height="300" role="img" aria-label="Calibration chart"></canvas>
-<p class="muted">Dashed line = perfect calibration. Points are measured on held-out patients.</p></div></div></div>
-<div class="warn">Real public dataset · held-out metrics</div>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>healthrisk-ml</title><style>:root{--bg:#f4fbf7;--card:#ffffff;--ink:#14231a;--mut:#5f7267;--line:#d7ead9;--acc:#16a34a;--hdr:rgba(244,251,247,.94)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:10;background:var(--hdr);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hbar{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 18px}
+.hbar img{width:40px;height:40px;border-radius:10px}
+.hbar b{font-size:17px}.hbar .sub{color:var(--mut);font-size:12.5px}
+.chip{margin-left:auto;font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:var(--mut)}
+.chip b{color:var(--acc)}
+.tabs{max-width:1180px;margin:auto;display:flex;gap:6px;padding:0 18px 10px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 16px;border-radius:999px;cursor:pointer;font-size:13.5px}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:1180px;margin:auto;padding:16px 18px 28px}
+.pane{display:none}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin:0 0 8px;font-size:15px}.card p{color:var(--mut);font-size:13.5px;line-height:1.55;margin:6px 0}
+label{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
+input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+button.go{background:var(--acc);color:#fff;border:0;padding:10px 18px;border-radius:9px;cursor:pointer;font-weight:600;margin-top:12px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.big{font-size:30px;font-weight:800}.mut{color:var(--mut)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.bar{height:9px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{font-size:20px;display:block}.kpi span{font-size:12px;color:var(--mut)}
+footer{max-width:1180px;margin:auto;padding:0 18px 22px;color:var(--mut);font-size:12.5px}
+code{background:var(--line);padding:1px 6px;border-radius:5px;font-size:12.5px}
+.hbar img{box-shadow:0 8px 24px rgba(0,0,0,.18)}
+/* Liquid glass / glassmorphism */
+body.liquid{background:radial-gradient(circle at 15% 10%,rgba(45,212,191,.28),transparent 34%),radial-gradient(circle at 85% 0%,rgba(56,189,248,.25),transparent 32%),var(--bg)}
+body.liquid .card,body.liquid .kpi,body.glass .card,body.glass .kpi{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.045));backdrop-filter:blur(16px) saturate(1.35);border-color:rgba(255,255,255,.22);box-shadow:0 18px 45px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.22)}
+body.liquid header,body.glass header{box-shadow:0 12px 35px rgba(0,0,0,.18)}
+/* Claymorphism */
+body.clay .card,body.clay .kpi{border-radius:24px;border:0;box-shadow:12px 12px 24px rgba(120,53,15,.13),-10px -10px 22px rgba(255,255,255,.85),inset 2px 2px 5px rgba(255,255,255,.75),inset -4px -4px 8px rgba(120,53,15,.08)}
+body.clay button.go,body.clay .tab.on{border-radius:999px;box-shadow:6px 6px 14px rgba(120,53,15,.18),inset 2px 2px 4px rgba(255,255,255,.35)}
+/* Neumorphism */
+body.neu .card,body.neu .kpi{border:0;border-radius:20px;box-shadow:9px 9px 18px rgba(0,0,0,.28),-7px -7px 16px rgba(255,255,255,.055)}
+body.neu input,body.neu textarea,body.neu select{border:0;box-shadow:inset 5px 5px 10px rgba(0,0,0,.25),inset -4px -4px 9px rgba(255,255,255,.05)}
+body.neu button.go,body.neu .tab.on{box-shadow:6px 6px 14px rgba(0,0,0,.28),-4px -4px 10px rgba(255,255,255,.06)}
+/* Brutalism */
+body.brutal .card,body.brutal .kpi{border:2px solid var(--ink);border-radius:4px;box-shadow:7px 7px 0 var(--acc)}
+body.brutal button.go,body.brutal .tab{border:2px solid var(--ink);border-radius:3px;box-shadow:4px 4px 0 var(--ink);text-transform:uppercase;letter-spacing:.04em}
+body.brutal .hbar b{text-transform:uppercase;letter-spacing:.05em}
+/* Skeuomorphism / paper */
+body.skeuo{background-image:linear-gradient(rgba(120,90,40,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,90,40,.04) 1px,transparent 1px);background-size:26px 26px}
+body.skeuo .card,body.skeuo .kpi{box-shadow:0 12px 24px rgba(80,60,30,.13),inset 0 1px 0 #fff,inset 0 -8px 18px rgba(120,90,40,.06);border-radius:10px}
+body.skeuo button.go{box-shadow:0 4px 0 rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+/* Maximalism */
+body.maximal{background:radial-gradient(circle at 8% 12%,rgba(245,158,11,.32),transparent 28%),radial-gradient(circle at 92% 8%,rgba(236,72,153,.28),transparent 30%),radial-gradient(circle at 50% 100%,rgba(124,58,237,.3),transparent 38%),var(--bg)}
+body.maximal .card,body.maximal .kpi{border-radius:22px;box-shadow:0 20px 45px rgba(0,0,0,.32)}
+body.maximal .hbar b{font-size:20px;letter-spacing:.02em}
+/* Bento grid */
+body.bento .grid{grid-template-columns:1.25fr .75fr}
+body.bento .card:first-child{grid-row:span 1}
+body.bento .kpis{grid-template-columns:1.3fr 1fr 1fr .8fr}
+@media(max-width:820px){body.bento .grid,body.bento .kpis{grid-template-columns:1fr}}
+/* Spatial UI */
+body.spatial main{perspective:1200px}
+body.spatial .card,body.spatial .kpi{transform:translateZ(0);box-shadow:0 22px 50px rgba(0,0,0,.28),0 4px 14px rgba(0,0,0,.18)}
+body.spatial .card:hover{transform:translateY(-2px)}
+body.spatial header{margin:10px auto 0;max-width:1180px;border:1px solid var(--line);border-radius:18px}
+/* Minimalism */
+body.minimal .card,body.minimal .kpi{box-shadow:none;border-radius:12px}
+body.minimal .hbar img{box-shadow:none}
+</style></head><body class="minimal glass">
+<header><div class="hbar"><img src="assets/logo.webp" alt="healthrisk-ml logo"><div><b>healthrisk-ml</b><div class="sub">Calibrated probabilities, checked by group</div></div><span class="chip"><b>AUC 0.9003</b> · educational only</span></div>
+<div class="tabs"><button class="tab on" data-p="p0">Assess</button><button class="tab" data-p="p1">Model card</button><button class="tab" data-p="p2">Data & methods</button></div></header>
+<main><section class="pane on" id="p0">
+<div class="grid"><div class="card"><h3>Patient profile (13 real features)</h3><label>age <span id="v0"></span></label><input type="range" id="f0" min="20" max="80" step="1"><label>sex <span id="v1"></span></label><input type="range" id="f1" min="0" max="1" step="1"><label>cp <span id="v2"></span></label><input type="range" id="f2" min="0" max="3" step="1"><label>trestbps <span id="v3"></span></label><input type="range" id="f3" min="90" max="200" step="1"><label>chol <span id="v4"></span></label><input type="range" id="f4" min="120" max="400" step="1"><label>fbs <span id="v5"></span></label><input type="range" id="f5" min="0" max="1" step="1"><label>restecg <span id="v6"></span></label><input type="range" id="f6" min="0" max="2" step="1"><label>thalach <span id="v7"></span></label><input type="range" id="f7" min="60" max="200" step="1"><label>exang <span id="v8"></span></label><input type="range" id="f8" min="0" max="1" step="1"><label>oldpeak <span id="v9"></span></label><input type="range" id="f9" min="0" max="6" step="0.1"><label>slope <span id="v10"></span></label><input type="range" id="f10" min="0" max="2" step="1"><label>ca <span id="v11"></span></label><input type="range" id="f11" min="0" max="3" step="1"><label>thal <span id="v12"></span></label><input type="range" id="f12" min="0" max="3" step="1"><div id="out"></div></div>
+<div class="card"><h3>Threshold explorer (real test set)</h3><label>Decision threshold <span id="tv">0.50</span></label><input type="range" id="th" min="0.1" max="0.9" step="0.05" value="0.5"><div id="thout"></div>
+<h3 style="margin-top:14px">ROC curve</h3><canvas id="roc" width="520" height="300" style="width:100%"></canvas></div></div></section><section class="pane" id="p1">
+<div class="kpis"><div class="kpi"><b>0.9003</b><span>ROC-AUC</span></div><div class="kpi"><b>0.1273</b><span>Brier</span></div><div class="kpi"><b>0.8333</b><span>Accuracy</span></div><div class="kpi"><b>297</b><span>Patients</span></div></div>
+<div class="card" style="margin-top:14px"><h3>Calibration &amp; subgroups</h3><p>Calibrated logistic regression (C=0.05, sigmoid calibration). <b>Educational benchmark only — not medical advice.</b></p><table><tr><th>Group</th><th>n</th><th>Accuracy</th><th>TPR</th><th>FPR</th></tr><tr><td>female</td><td>35</td><td>0.8571</td><td>0.5455</td><td>0.0</td></tr><tr><td>male</td><td>55</td><td>0.8182</td><td>0.8387</td><td>0.2083</td></tr><tr><td>age_lt55</td><td>42</td><td>0.9524</td><td>0.8333</td><td>0.0</td></tr><tr><td>age_ge55</td><td>48</td><td>0.7292</td><td>0.7333</td><td>0.2778</td></tr></table><p>Calibration bins (mean predicted → observed): 0.057→0.056, 0.148→0.167, 0.313→0.333, 0.712→0.833, 0.929→0.944</p></div></section><section class="pane" id="p2">
+<div class="card"><h3>Dataset</h3><p><b>UCI Heart Disease (Cleveland)</b> — Real clinical records for 303 patients (297 complete); educational benchmark only, not medical advice. Source: <a href="https://archive.ics.uci.edu/dataset/45/heart+disease">UCI</a>.</p>
+<h3>Limits</h3><p>Small 1980s single-site cohort; not validated for clinical use; probabilities are benchmark outputs, not diagnoses.</p></div></section></main>
+<footer>Trained and tested on a real public dataset · metrics measured on held-out data · <a href="https://github.com/vivekghodekar001/healthrisk-ml">source code</a></footer>
 <script>
-const $=id=>document.getElementById(id);
-function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function parseNums(t){return t.split(/[\s,;]+/).map(Number).filter(v=>Number.isFinite(v))}
-function solve(A,b){const n=b.length;const M=A.map((r,i)=>[...r,b[i]]);
-for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
-const d=M[c][c]||1e-12;for(let j=c;j<=n;j++)M[c][j]/=d;
-for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c];for(let j=c;j<=n;j++)M[r][j]-=f*M[c][j]}}
-return M.map(r=>r[n])}
-function ridgeFit(X,y,alpha){const d=X[0].length;const A=Array.from({length:d},()=>Array(d).fill(0));const b=Array(d).fill(0);
-X.forEach((row,i)=>{for(let j=0;j<d;j++){b[j]+=row[j]*y[i];for(let k=0;k<d;k++)A[j][k]+=row[j]*row[k]}});
-for(let j=0;j<d;j++)A[j][j]+=alpha;return solve(A,b)}
-function logisticTrain(X,y,iters,lr){const d=X[0].length;const mu=[],sd=[];
-for(let j=0;j<d;j++){const col=X.map(r=>r[j]);const m=col.reduce((a,b)=>a+b,0)/col.length;mu.push(m);sd.push(Math.sqrt(col.reduce((a,b)=>a+(b-m)*(b-m),0)/col.length)||1)}
-const Z=X.map(r=>r.map((v,j)=>(v-mu[j])/sd[j]));let w=Array(d).fill(0),b=0;
-for(let it=0;it<(iters||400);it++){const gw=Array(d).fill(0);let gb=0;
-Z.forEach((z,i)=>{const p=1/(1+Math.exp(-(b+z.reduce((a,v,j)=>a+v*w[j],0))));const e=p-y[i];gb+=e;z.forEach((v,j)=>gw[j]+=e*v)});
-w=w.map((v,j)=>v-(lr||0.1)*gw[j]/Z.length);b-=(lr||0.1)*gb/Z.length}
-return {w,b,mu,sd,predict:x=>1/(1+Math.exp(-(b+x.reduce((a,v,j)=>a+((v-mu[j])/sd[j])*w[j],0))))}}
-const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));t.classList.add('on');document.getElementById(t.dataset.p).classList.add('on')});
 
-const D={"dataset": {"name": "UCI Heart Disease (Cleveland)", "source": "https://archive.ics.uci.edu/dataset/45/heart+disease", "rows": 297, "note": "Real clinical records for 303 patients (297 complete); educational benchmark only, not medical advice."}, "features": ["age", "sex", "cp", "trestbps", "chol", "fbs", "restecg", "thalach", "exang", "oldpeak", "slope", "ca", "thal"], "auc": 0.8983, "brier": 0.1289, "accuracy": 0.8444, "n_test": 90, "coef": [-0.147, 0.7525, 0.3591, 0.4628, 0.2973, -0.3364, 0.0764, -0.6782, 0.3891, 0.3534, 0.3662, 1.0267, 0.7707], "intercept": -0.1459, "mean": [54.7971, 0.7053, 3.1304, 132.1981, 248.4251, 0.1643, 0.9903, 148.6425, 0.314, 1.0976, 1.6039, 0.6812, 4.7681], "scale": [9.1068, 0.4559, 0.9618, 17.9695, 52.9696, 0.3705, 0.9927, 24.3511, 0.4641, 1.1451, 0.6352, 0.9554, 1.9497], "calibration": {"mean_pred": [0.069, 0.163, 0.332, 0.685, 0.905], "fraction": [0.0, 0.222, 0.333, 0.889, 0.889]}, "slices": {"female": {"n": 35, "accuracy": 0.8571, "tpr": 0.5455, "fpr": 0.0}, "male": {"n": 55, "accuracy": 0.8364, "tpr": 0.8387, "fpr": 0.1667}, "age_lt55": {"n": 42, "accuracy": 0.9524, "tpr": 0.8333, "fpr": 0.0}, "age_ge55": {"n": 48, "accuracy": 0.75, "tpr": 0.7333, "fpr": 0.2222}}, "test": {"y": [0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1], "p": [0.0742, 0.2877, 0.7781, 0.103, 0.0979, 0.9901, 0.0517, 0.2019, 0.3197, 0.9027, 0.1386, 0.0751, 0.1238, 0.9307, 0.6435, 0.046, 0.9104, 0.6571, 0.1786, 0.2181, 0.907, 0.37, 0.1259, 0.2463, 0.2339, 0.1202, 0.7892, 0.9104, 0.0895, 0.1657, 0.8318, 0.087, 0.6039, 0.2873, 0.6325, 0.3619, 0.5204, 0.658, 0.0541, 0.6749, 0.0974, 0.3652, 0.6103, 0.8409, 0.0785, 0.0454, 0.1546, 0.8369, 0.1638, 0.9728, 0.0724, 0.8017, 0.3406, 0.922, 0.1843, 0.1756, 0.1261, 0.8659, 0.8091, 0.277, 0.8979, 0.0571, 0.6904, 0.1048, 0.3662, 0.9427, 0.0536, 0.2349, 0.6721, 0.287, 0.2718, 0.7246, 0.8126, 0.9525, 0.3066, 0.9444, 0.4962, 0.1017, 0.5719, 0.916, 0.021, 0.4346, 0.0353, 0.2015, 0.2806, 0.4359, 0.8234, 0.1725, 0.671, 0.1417], "sex": [0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], "age": [52, 57, 77, 39, 58, 51, 42, 44, 43, 57, 54, 49, 42, 55, 43, 41, 64, 58, 63, 67, 61, 40, 45, 46, 43, 49, 64, 60, 51, 42, 59, 41, 59, 56, 61, 59, 64, 35, 58, 50, 71, 57, 61, 59, 35, 54, 54, 50, 57, 58, 49, 63, 69, 65, 57, 47, 67, 57, 40, 43, 54, 41, 49, 57, 44, 63, 45, 58, 62, 51, 51, 52, 54, 60, 51, 69, 57, 55, 56, 56, 46, 63, 44, 69, 62, 41, 58, 59, 57, 60]}};const LABELS={"age": "Age (years)", "sex": "Sex (1=male, 0=female)", "cp": "Chest pain type (1\u20134)", "trestbps": "Resting BP (mm Hg)", "chol": "Cholesterol (mg/dl)", "fbs": "Fasting blood sugar >120 (1/0)", "restecg": "Resting ECG (0\u20132)", "thalach": "Max heart rate", "exang": "Exercise angina (1/0)", "oldpeak": "ST depression", "slope": "ST slope (1\u20133)", "ca": "Major vessels (0\u20133)", "thal": "Thalassemia (3/6/7)"};const DEF=[55, 1, 4, 140, 260, 0, 2, 150, 0, 1.0, 2, 0, 3];
-$('form').innerHTML=D.features.map((f,i)=>'<label>'+LABELS[f]+'</label><input type="number" step="any" id="hf'+i+'" value="'+DEF[i]+'">').join('');
-function profile(){const x=D.features.map((f,i)=>parseFloat($('hf'+i).value)||0);
-const z=x.map((v,j)=>(v-D.mean[j])/D.scale[j]);
-const logit=D.intercept+z.reduce((acc,v,j)=>acc+v*D.coef[j],0);
-const p=1/(1+Math.exp(-logit));
-$('pOut').innerHTML='<span class="big">'+p.toFixed(3)+'</span> predicted probability<div class="meter"><div style="width:'+Math.round(p*100)+'%;background:#15803D"></div></div><span class="muted">From the calibrated logistic model coefficients. Educational only.</span>';
-const contrib=D.features.map((f,j)=>({f,c:z[j]*D.coef[j]})).sort((x,y)=>Math.abs(y.c)-Math.abs(x.c)).slice(0,6);
-$('contrib').innerHTML=contrib.map(c=>'<div style="margin:6px 0"><span>'+LABELS[c.f]+'</span> <strong>'+(c.c>=0?'+':'')+c.c.toFixed(3)+'</strong><div class="bar"><div style="width:'+Math.min(100,Math.abs(c.c)*60)+'%;background:'+(c.c>=0?'#DC2626':'#15803D')+'"></div></div></div>').join('')}
-function slices(mask){let tp=0,fn=0,fp=0,tn=0;D.test.y.forEach((v,i)=>{if(!mask(i))return;const pr=D.test.p[i]>=parseFloat($('thr').value)?1:0;
-if(pr===1&&v===1)tp++;else if(pr===0&&v===1)fn++;else if(pr===1&&v===0)fp++;else tn++});
-const n=tp+fn+fp+tn;return {n,acc:((tp+tn)/n).toFixed(4),tpr:(tp/Math.max(1,tp+fn)).toFixed(4),fpr:(fp/Math.max(1,fp+tn)).toFixed(4)}}
-function metrics(){const thr=parseFloat($('thr').value);$('thrV').textContent=thr.toFixed(2);
-const all=slices(()=>true),f=slices(i=>D.test.sex[i]===0),m=slices(i=>D.test.sex[i]===1),young=slices(i=>D.test.age[i]<55),old=slices(i=>D.test.age[i]>=55);
-$('metrics').innerHTML='<table><thead><tr><th>Group</th><th class="num">n</th><th class="num">Accuracy</th><th class="num">TPR</th><th class="num">FPR</th></tr></thead><tbody>'+
-[['All',all],['Female',f],['Male',m],['Age <55',young],['Age ≥55',old]].map(([n,s])=>'<tr><td>'+n+'</td><td class="num">'+s.n+'</td><td class="num">'+s.acc+'</td><td class="num">'+s.tpr+'</td><td class="num">'+s.fpr+'</td></tr>').join('')+'</tbody></table>'}
-function drawCal(){const x=$('cal').getContext('2d');x.clearRect(0,0,520,300);
-x.strokeStyle='#CDE8DD';x.beginPath();x.moveTo(40,260);x.lineTo(500,260);x.moveTo(40,260);x.lineTo(40,20);x.stroke();
-x.strokeStyle='#94A3B8';x.setLineDash([5,5]);x.beginPath();x.moveTo(40,260);x.lineTo(500,20);x.stroke();x.setLineDash([]);
-x.strokeStyle='#15803D';x.lineWidth=2.5;x.beginPath();
-D.calibration.mean_pred.forEach((p,i)=>{const X=40+p*460,Y=260-D.calibration.fraction[i]*240;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
-D.calibration.mean_pred.forEach((p,i)=>{x.fillStyle='#15803D';x.beginPath();x.arc(40+p*460,260-D.calibration.fraction[i]*240,5,0,7);x.fill()})}
-D.features.forEach((f,i)=>$('hf'+i).addEventListener('input',profile));
-$('thr').addEventListener('input',metrics);profile();metrics();drawCal();
+const M={"dataset":{"name":"UCI Heart Disease (Cleveland)","source":"https://archive.ics.uci.edu/dataset/45/heart+disease","rows":297,"note":"Real clinical records for 303 patients (297 complete); educational benchmark only, not medical advice."},"features":["age","sex","cp","trestbps","chol","fbs","restecg","thalach","exang","oldpeak","slope","ca","thal"],"auc":0.9003,"brier":0.1273,"accuracy":0.8333,"n_test":90,"coef":[0.0375,0.3671,0.2797,0.1891,0.1127,-0.0991,0.0819,-0.348,0.2994,0.2975,0.2039,0.4973,0.5173],"intercept":-0.1815,"mean":[54.7971,0.7053,3.1304,132.1981,248.4251,0.1643,0.9903,148.6425,0.314,1.0976,1.6039,0.6812,4.7681],"scale":[9.1068,0.4559,0.9618,17.9695,52.9696,0.3705,0.9927,24.3511,0.4641,1.1451,0.6352,0.9554,1.9497],"calibration":{"mean_pred":[0.057,0.148,0.313,0.712,0.929],"fraction":[0.056,0.167,0.333,0.833,0.944]},"slices":{"female":{"n":35,"accuracy":0.8571,"tpr":0.5455,"fpr":0.0},"male":{"n":55,"accuracy":0.8182,"tpr":0.8387,"fpr":0.2083},"age_lt55":{"n":42,"accuracy":0.9524,"tpr":0.8333,"fpr":0.0},"age_ge55":{"n":48,"accuracy":0.7292,"tpr":0.7333,"fpr":0.2778}},"test":[{"y":0,"p":0.0723},{"y":1,"p":0.198},{"y":1,"p":0.7911},{"y":0,"p":0.0731},{"y":0,"p":0.1092},{"y":1,"p":0.9911},{"y":0,"p":0.0436},{"y":1,"p":0.168},{"y":0,"p":0.3026},{"y":1,"p":0.9315},{"y":0,"p":0.1011},{"y":0,"p":0.0662},{"y":0,"p":0.0726},{"y":1,"p":0.9293},{"y":1,"p":0.7697},{"y":0,"p":0.0328},{"y":0,"p":0.922},{"y":1,"p":0.7143},{"y":1,"p":0.2452},{"y":0,"p":0.2273},{"y":1,"p":0.9449},{"y":0,"p":0.3403},{"y":0,"p":0.1081},{"y":0,"p":0.261},{"y":0,"p":0.196},{"y":0,"p":0.083},{"y":1,"p":0.8393},{"y":1,"p":0.9442},{"y":0,"p":0.0811},{"y":0,"p":0.1168},{"y":0,"p":0.8398},{"y":0,"p":0.0854},{"y":1,"p":0.6755},{"y":0,"p":0.266},{"y":1,"p":0.7269},{"y":1,"p":0.3623},{"y":0,"p":0.4691},{"y":1,"p":0.6336},{"y":0,"p":0.0469},{"y":1,"p":0.6032},{"y":0,"p":0.1303},{"y":1,"p":0.3247},{"y":1,"p":0.5894},{"y":1,"p":0.8894},{"y":0,"p":0.0475},{"y":0,"p":0.0445},{"y":0,"p":0.1547},{"y":1,"p":0.8682},{"y":0,"p":0.1878},{"y":1,"p":0.9754},{"y":0,"p":0.0518},{"y":1,"p":0.8258},{"y":0,"p":0.3011},{"y":1,"p":0.9184},{"y":0,"p":0.1635},{"y":0,"p":0.1496},{"y":0,"p":0.1049},{"y":1,"p":0.9047},{"y":1,"p":0.8657},{"y":0,"p":0.2198},{"y":1,"p":0.9309},{"y":0,"p":0.0399},{"y":1,"p":0.598},{"y":1,"p":0.0856},{"y":1,"p":0.2768},{"y":1,"p":0.9525},{"y":0,"p":0.0451},{"y":1,"p":0.221},{"y":1,"p":0.7174},{"y":0,"p":0.2378},{"y":0,"p":0.2732},{"y":1,"p":0.7279},{"y":1,"p":0.8235},{"y":1,"p":0.9669},{"y":0,"p":0.3463},{"y":1,"p":0.9399},{"y":0,"p":0.5014},{"y":0,"p":0.0967},{"y":1,"p":0.6637},{"y":1,"p":0.9401},{"y":0,"p":0.0184},{"y":0,"p":0.5088},{"y":0,"p":0.0384},{"y":0,"p":0.1731},{"y":1,"p":0.3585},{"y":0,"p":0.3254},{"y":1,"p":0.8994},{"y":0,"p":0.1592},{"y":0,"p":0.7686},{"y":1,"p":0.1299}]};const $=id=>document.getElementById(id);
+const defs=[54,1,2,130,250,0,1,150,0,1,1,0,2];
+defs.forEach((v,i)=>{const el=$('f'+i);el.value=v;$('v'+i).textContent=v;el.oninput=()=>{$('v'+i).textContent=el.value;run()}});
+function run(){let z=M.intercept;const contrib=[];
+for(let i=0;i<13;i++){const x=(+$('f'+i).value-M.mean[i])/M.scale[i];const c=x*M.coef[i];z+=c;contrib.push([Math.abs(c),M.features[i],c])}
+const p=1/(1+Math.exp(-z));contrib.sort((a,b)=>b[0]-a[0]);
+$('out').innerHTML=`<p class="big">${(p*100).toFixed(1)}%</p><p>Predicted probability of heart disease (benchmark model)</p>`+contrib.slice(0,4).map(([a,n,c])=>`<p>${n}: ${c>=0?'+':'−'}${Math.abs(c).toFixed(2)}</p>`).join('')}
+function th(){const t=+$('th').value;$('tv').textContent=t.toFixed(2);let tp=0,fp=0,tn=0,fn=0;
+M.test.forEach(s=>{const pred=s.p>=t?1:0;if(pred&&s.y)tp++;else if(pred)fp++;else if(s.y)fn++;else tn++});
+$('thout').innerHTML=`<table><tr><th>Sensitivity</th><th>Specificity</th><th>Precision</th></tr><tr><td>${(tp/(tp+fn)).toFixed(3)}</td><td>${(tn/(tn+fp)).toFixed(3)}</td><td>${(tp/(tp+fp||1)).toFixed(3)}</td></tr></table>`}
+$('th').oninput=th;
+const cv=$('roc'),x=cv.getContext('2d');const pts=[];for(let t=0;t<=1.001;t+=0.02){let tp=0,fp=0,tn=0,fn=0;M.test.forEach(s=>{const pr=s.p>=t?1:0;if(pr&&s.y)tp++;else if(pr)fp++;else if(s.y)fn++;else tn++});pts.push([fp/(fp+tn),tp/(tp+fn)])}
+x.strokeStyle='#94a3b8';x.beginPath();x.moveTo(30,270);x.lineTo(500,10);x.stroke();
+x.strokeStyle='#16a34a';x.lineWidth=2.4;x.beginPath();pts.forEach(([a,b],i)=>{const px=30+a*470,py=270-b*260;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+x.fillStyle='#334155';x.font='13px sans-serif';x.fillText('False positive rate',330,295);x.fillText('True positive rate',34,20);
+run();th();
 </script></body></html>
