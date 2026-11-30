@@ -27,6 +27,7 @@ A calibrated logistic-regression benchmark on the UCI Heart Disease dataset (297
 - Sigmoid-calibrated probabilities
 - Subgroup slices by sex and age
 - Threshold explorer + ROC curve in the demo
+- Input-first: type patient values into labeled input boxes (no sliders)
 
 ## Architecture
 
