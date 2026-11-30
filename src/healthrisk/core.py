@@ -1,49 +1,42 @@
+"""Calibrated heart-disease risk modeling on the real UCI Heart Disease (Cleveland) dataset.
+
+Educational ML benchmark only — not medical advice and not for diagnosis.
+"""
+import urllib.request
 import numpy as np
-from sklearn.calibration import CalibratedClassifierCV, calibration_curve
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score, brier_score_loss, accuracy_score
-from sklearn.model_selection import train_test_split
 
-# SYNTHETIC data only. This project is an ML methods demo, NOT medical advice.
-def make_synthetic_health(n=1200, seed=9):
-    rng = np.random.default_rng(seed)
-    age = rng.normal(50, 14, n)
-    bmi = rng.normal(27, 5, n)
-    systolic = 110 + 0.4 * (age - 50) + rng.normal(0, 12, n)
-    glucose = rng.normal(105, 22, n)
-    group = rng.integers(0, 2, n)  # synthetic subgroup id for fairness slices
-    logit = -2.2 + 0.06 * (age - 50) + 0.11 * (bmi - 27) + 0.025 * (systolic - 110) + 0.02 * (glucose - 105)
-    p = 1 / (1 + np.exp(-logit))
-    y = (rng.random(n) < p).astype(int)
-    X = np.column_stack([age, bmi, systolic, glucose])
-    return X, y, group
+HEART_URL = "https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data"
+FEATURES = ["age", "sex", "cp", "trestbps", "chol", "fbs", "restecg", "thalach", "exang", "oldpeak", "slope", "ca", "thal"]
 
-def slice_metrics(y, pred, group):
-    out = {}
-    for g in sorted(set(group.tolist())):
-        m = group == g
-        tp = int(((pred == 1) & (y == 1) & m).sum()); fn = int(((pred == 0) & (y == 1) & m).sum())
-        fp = int(((pred == 1) & (y == 0) & m).sum()); tn = int(((pred == 0) & (y == 0) & m).sum())
-        out[f"group_{g}"] = {
-            "n": int(m.sum()), "accuracy": round(float(accuracy_score(y[m], pred[m])), 4),
-            "tpr": round(tp / (tp + fn), 4) if tp + fn else 0.0,
-            "fpr": round(fp / (fp + tn), 4) if fp + tn else 0.0}
-    return out
+def parse_heart(text):
+    rows = []
+    for line in text.splitlines():
+        p = line.split(",")
+        if len(p) == 14 and "?" not in p: rows.append([float(v) for v in p])
+    data = np.array(rows)
+    return data[:, :13], (data[:, 13] > 0).astype(int)
 
-def evaluate(seed=9):
-    X, y, group = make_synthetic_health(seed=seed)
-    Xtr, Xte, ytr, yte, gtr, gte = train_test_split(X, y, group, test_size=0.25,
-                                                    random_state=seed, stratify=y)
-    base = LogisticRegression(max_iter=1000)
-    model = CalibratedClassifierCV(base, method="sigmoid", cv=3).fit(Xtr, ytr)
-    proba = model.predict_proba(Xte)[:, 1]
-    pred = (proba >= 0.5).astype(int)
-    frac_pos, mean_pred = calibration_curve(yte, proba, n_bins=5)
-    return {"data": "synthetic (not medical advice)",
-            "roc_auc": round(float(roc_auc_score(yte, proba)), 4),
-            "brier_score": round(float(brier_score_loss(yte, proba)), 4),
-            "accuracy": round(float(accuracy_score(yte, pred)), 4),
-            "calibration_curve": {"mean_predicted": [round(float(v), 3) for v in mean_pred],
-                                  "fraction_positive": [round(float(v), 3) for v in frac_pos]},
-            "fairness_slices": slice_metrics(yte, pred, gte),
-            "n_test": int(len(yte))}
+def load_heart_disease():
+    req = urllib.request.Request(HEART_URL, headers={"User-Agent": "Mozilla/5.0"})
+    return parse_heart(urllib.request.urlopen(req, timeout=120).read().decode())
+
+def train_and_evaluate(X=None, y=None, seed=9):
+    from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import train_test_split
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.metrics import roc_auc_score, brier_score_loss, accuracy_score
+    if X is None: X, y = load_heart_disease()
+    Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=seed, stratify=y)
+    sc = StandardScaler().fit(Xtr)
+    cal = CalibratedClassifierCV(LogisticRegression(max_iter=1000), method="sigmoid", cv=3).fit(sc.transform(Xtr), ytr)
+    p = cal.predict_proba(sc.transform(Xte))[:, 1]
+    def slices(mask):
+        yy, pp = yte[mask], (p[mask] >= 0.5).astype(int)
+        tp = int(((pp == 1) & (yy == 1)).sum()); fn = int(((pp == 0) & (yy == 1)).sum())
+        fp = int(((pp == 1) & (yy == 0)).sum()); tn = int(((pp == 0) & (yy == 0)).sum())
+        return {"n": int(mask.sum()), "accuracy": round((tp + tn) / max(1, tp + tn + fp + fn), 4),
+                "tpr": round(tp / max(1, tp + fn), 4), "fpr": round(fp / max(1, fp + tn), 4)}
+    return {"auc": round(float(roc_auc_score(yte, p)), 4), "brier": round(float(brier_score_loss(yte, p)), 4),
+            "accuracy": round(float(accuracy_score(yte, p >= 0.5)), 4), "n_test": int(len(yte)),
+            "slices": {"female": slices(Xte[:, 1] == 0), "male": slices(Xte[:, 1] == 1)}}
