@@ -29,7 +29,7 @@ def train_and_evaluate(X=None, y=None, seed=9):
     if X is None: X, y = load_heart_disease()
     Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=seed, stratify=y)
     sc = StandardScaler().fit(Xtr)
-    cal = CalibratedClassifierCV(LogisticRegression(max_iter=1000), method="sigmoid", cv=3).fit(sc.transform(Xtr), ytr)
+    cal = CalibratedClassifierCV(LogisticRegression(max_iter=1000, C=0.05), method="sigmoid", cv=3).fit(sc.transform(Xtr), ytr)
     p = cal.predict_proba(sc.transform(Xte))[:, 1]
     def slices(mask):
         yy, pp = yte[mask], (p[mask] >= 0.5).astype(int)
@@ -39,4 +39,4 @@ def train_and_evaluate(X=None, y=None, seed=9):
                 "tpr": round(tp / max(1, tp + fn), 4), "fpr": round(fp / max(1, fp + tn), 4)}
     return {"auc": round(float(roc_auc_score(yte, p)), 4), "brier": round(float(brier_score_loss(yte, p)), 4),
             "accuracy": round(float(accuracy_score(yte, p >= 0.5)), 4), "n_test": int(len(yte)),
-            "slices": {"female": slices(Xte[:, 1] == 0), "male": slices(Xte[:, 1] == 1)}}
+            "slices": {"female": slices(Xte[:, 1] == 0), "male": slices(Xte[:, 1] == 1), "age_lt55": slices(Xte[:, 0] < 55), "age_ge55": slices(Xte[:, 0] >= 55)}}
